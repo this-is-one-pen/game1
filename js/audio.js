@@ -21,9 +21,9 @@ function sndInit() {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const c = SND.ctx = new AC();
     const comp = c.createDynamicsCompressor(); comp.connect(c.destination);
-    SND.master = c.createGain(); SND.master.gain.value = SND.on ? 0.55 : 0; SND.master.connect(comp);
-    SND.bgm = c.createGain(); SND.bgm.gain.value = 0.32; SND.bgm.connect(SND.master);
-    SND.se = c.createGain(); SND.se.gain.value = 0.9; SND.se.connect(SND.master);
+    SND.master = c.createGain(); SND.master.gain.value = SND.on ? 1.0 : 0; SND.master.connect(comp);
+    SND.bgm = c.createGain(); SND.bgm.gain.value = 0.85; SND.bgm.connect(SND.master);
+    SND.se = c.createGain(); SND.se.gain.value = 1.8; SND.se.connect(SND.master);
     const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; SND.noise = b;
     SND.timer = setInterval(sndSched, 30);
     if (SND.pending) { sndMusic(SND.pending); }
@@ -31,12 +31,12 @@ function sndInit() {
 }
 function sndToggle() {
   SND.on = !SND.on; try { localStorage.setItem('doomcity_snd', SND.on ? '1' : '0'); } catch (e) { }
-  sndInit(); if (SND.master) SND.master.gain.setTargetAtTime(SND.on ? 0.55 : 0, SND.ctx.currentTime, 0.05);
+  sndInit(); if (SND.master) SND.master.gain.setTargetAtTime(SND.on ? 1.0 : 0, SND.ctx.currentTime, 0.05);
   const b = document.getElementById('sndbtn'); if (b) b.textContent = SND.on ? '🔊' : '🔇';
 }
 function sndMusic(key) { SND.pending = key; if (!SND.ctx) return; const p = MUS[key]; if (p === SND.prof) return; SND.prof = p; SND.step = 0; SND.nextT = SND.ctx.currentTime + 0.1; }
 function sndStop() { SND.prof = null; SND.pending = null; }
-function sndMood(tension, quiet) { SND.tension = Math.max(0, Math.min(1, tension)); if (SND.bgm) SND.bgm.gain.setTargetAtTime(quiet ? 0.12 : 0.32, SND.ctx.currentTime, 0.2); }
+function sndMood(tension, quiet) { SND.tension = Math.max(0, Math.min(1, tension)); if (SND.bgm) SND.bgm.gain.setTargetAtTime(quiet ? 0.3 : 0.85, SND.ctx.currentTime, 0.2); }
 
 /* --- 低レベル --- */
 function tone(f, t, dur, type, vol, dest, f2) {
