@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>終末都市 - 人類滅亡シミュレーター</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand"><span class="logo">☄</span> 終末都市<small>DOOMSDAY CITY</small></div>
+    <div class="cell" id="worldlbl"><b id="wname">-</b><span id="wdate">-</span></div>
+    <div class="cell big"><label>人類人口</label><b id="popn">-</b></div>
+    <div class="cell"><label>死者</label><b id="deadn" class="red">-</b></div>
+    <div class="cell"><label>終末ポイント</label><b id="dpn" class="gold">-</b></div>
+    <div class="speed" id="speedbox">
+      <button data-s="0" title="一時停止 [Space]">⏸</button>
+      <button data-s="1" title="×1 [1]">▶</button>
+      <button data-s="2" title="×2 [2]">▶▶</button>
+      <button data-s="4" title="×4 [3]">▶▶▶</button>
+      <button data-s="8" title="×8 [4]">⏩</button>
+    </div>
+    <button id="menubtn" class="bevel">☰ メニュー</button>
+  </header>
+  <div id="mid">
+    <aside id="tools"></aside>
+    <div id="viewwrap">
+      <canvas id="view"></canvas>
+      <div id="toast"></div>
+      <div id="toolhint"></div>
+      <div id="zoombtns"><button id="zin">＋</button><button id="zout">－</button></div>
+    </div>
+    <aside id="side">
+      <div class="panel"><div class="ptitle">世界地図</div><canvas id="minimap" width="168" height="168"></canvas></div>
+      <div class="panel" id="humanpanel"><div class="ptitle">人類の抵抗</div><div id="humanbody"></div></div>
+      <div class="panel" id="viruspanel" style="display:none"><div class="ptitle">ウイルス進化</div><div id="virusbody"></div></div>
+      <div class="panel"><div class="ptitle">死因</div><div id="causes"></div></div>
+      <div class="panel"><div class="ptitle">地点情報</div><div id="tileinfo">マップ上にカーソルを合わせる</div></div>
+    </aside>
+  </div>
+  <footer id="newsbar"><div class="nlabel">終末タイムズ</div><div id="newslines"></div></footer>
+  <div id="overlay" class="hidden"><div id="modal"></div></div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/disasters.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
