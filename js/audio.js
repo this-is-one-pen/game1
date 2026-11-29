@@ -123,4 +123,23 @@ const SFX = {
 function sfx(name, a) { try { if (SND.ctx && SND.on && SFX[name]) SFX[name](a); } catch (e) { } }
 
 // ブラウザの自動再生制限のため、最初の操作で初期化
-['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { sndInit(); }, { passive: true }));
+// --- モバイル対策 ---
+// iOS: タッチ開始(pointerdown)では音声を解錠できず、touchend/click が必要。マナーモードでも鳴らすため無音<audio>を再生してセッションを「再生」扱いにする。
+let silentEl = null;
+function silentWavUri() {
+  const n = 800, rate = 8000, b = []; const w32 = v => b.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >> 24) & 255), w16 = v => b.push(v & 255, (v >> 8) & 255), ws = s => { for (const ch of s) b.push(ch.charCodeAt(0)); };
+  ws('RIFF'); w32(36 + n); ws('WAVE'); ws('fmt '); w32(16); w16(1); w16(1); w32(rate); w32(rate); w16(1); w16(8); ws('data'); w32(n); for (let i = 0; i < n; i++) b.push(128);
+  return 'data:audio/wav;base64,' + btoa(String.fromCharCode.apply(null, b));
+}
+function sndUnlock() {
+  try {
+    sndInit(); const c = SND.ctx; if (!c) return;
+    if (c.state !== 'running') c.resume();
+    if (!SND.unlocked) { // 無音バッファを1回再生(iOS解錠)
+      const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); SND.unlocked = true;
+      try { silentEl = new Audio(silentWavUri()); silentEl.loop = true; silentEl.volume = 0.01; silentEl.setAttribute('playsinline', ''); const pr = silentEl.play(); if (pr && pr.catch) pr.catch(() => { }); } catch (e) { }
+    }
+  } catch (e) { }
+}
+['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, sndUnlock, { passive: true, capture: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && SND.ctx && SND.ctx.state !== 'running') SND.ctx.resume(); });
