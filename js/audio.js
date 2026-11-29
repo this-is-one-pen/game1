@@ -133,8 +133,8 @@ function silentWavUri() {
 }
 function sndUnlock() {
   try {
-    sndInit(); const c = SND.ctx; if (!c) return;
-    if (c.state !== 'running') c.resume();
+    sndInit(); let c = SND.ctx; if (!c) return;
+    if (c.state !== 'running') { const pr = c.resume(); if (pr && pr.then) pr.then(() => { SND.fail = 0; }).catch(() => { }); }
     if (!SND.unlocked) { // 無音バッファを1回再生(iOS解錠)
       const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); SND.unlocked = true;
       try { silentEl = new Audio(silentWavUri()); silentEl.loop = true; silentEl.volume = 0.01; silentEl.setAttribute('playsinline', ''); const pr = silentEl.play(); if (pr && pr.catch) pr.catch(() => { }); } catch (e) { }
@@ -143,3 +143,11 @@ function sndUnlock() {
 }
 ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, sndUnlock, { passive: true, capture: true }));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && SND.ctx && SND.ctx.state !== 'running') SND.ctx.resume(); });
+
+// 診断: 🔊ボタンで呼ぶ。テスト音 + 状態を返す
+function sndDiag() {
+  sndUnlock(); const c = SND.ctx;
+  if (!c) return '音声エンジン(AudioContext)が使えません';
+  try { c.resume(); const t = c.currentTime; tone(660, t, 0.15, 'square', 0.4); tone(990, t + 0.16, 0.2, 'square', 0.4); } catch (e) { return 'エラー: ' + e.message; }
+  return `音声状態: ${c.state} / 音量 ${Math.round(SND.vol * 100)}% / ${SND.on ? 'ON' : 'OFF'}` + (c.state === 'running' ? '(テスト音が鳴っているはず)' : '(未起動:もう一度タップ)');
+}
