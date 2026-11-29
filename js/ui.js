@@ -25,14 +25,14 @@ function fmtDate(g) {
 function fmtTime(ticks) { const s = Math.round(ticks / 4); return `${Math.floor(s / 60)}分${String(s % 60).padStart(2, '0')}秒(ゲーム内${(ticks / 365).toFixed(1)}年)`; }
 
 /* ---- トースト ---- */
-function toast(msg, err) { const d = document.createElement('div'); d.textContent = msg; if (err) d.className = 'err'; $('toast').appendChild(d); setTimeout(() => d.remove(), 2300); while ($('toast').children.length > 4) $('toast').firstChild.remove(); }
+function toast(msg, err) { if (err) sfx('err'); const d = document.createElement('div'); d.textContent = msg; if (err) d.className = 'err'; $('toast').appendChild(d); setTimeout(() => d.remove(), 2300); while ($('toast').children.length > 4) $('toast').firstChild.remove(); }
 
 /* ---- モーダル ---- */
 function showModal(title, body, buttons) {
   APP.modal = true; $('overlay').classList.remove('hidden');
   const m = $('modal'); m.innerHTML = `<div class="mt">${title}</div><div class="mb">${body}</div><div class="mf"></div>`;
   const f = m.querySelector('.mf');
-  (buttons || []).forEach(b => { const el = document.createElement('button'); el.textContent = b.label; if (b.cls) el.className = b.cls; el.onclick = () => { b.fn && b.fn(); }; f.appendChild(el); });
+  (buttons || []).forEach(b => { const el = document.createElement('button'); el.textContent = b.label; if (b.cls) el.className = b.cls; el.onclick = () => { sfx('click'); b.fn && b.fn(); }; f.appendChild(el); });
   m.scrollTop = 0;
 }
 function closeModal() { APP.modal = false; $('overlay').classList.add('hidden'); }
@@ -56,7 +56,7 @@ function buildTools() {
   const nx = TOOLS.filter(t => t.min === G.wi + 1); if (nx.length) { const h = document.createElement('div'); h.className = 'tgroup'; h.textContent = '次の世界で解放: ' + nx.map(t => t.icon).join(' '); box.appendChild(h); }
 }
 function selectTool(id) {
-  const t = toolById(id);
+  sfx('click'); const t = toolById(id);
   if (!t) { APP.tool = null; R.tool = null; updateToolHint(); return; }
   if (t.mode === 'global') { const r = useTool(id, 0, 0); if (!r.ok) toast(r.msg, true); updateHud(true); return; }
   APP.tool = APP.tool === id ? null : id; R.tool = APP.tool; updateToolHint(); updateToolButtons();
@@ -80,7 +80,7 @@ function updateHud(force) {
   $('wname').textContent = `第${g.wi + 1}世界「${g.cfg.name}」`; $('wdate').textContent = fmtDate(g);
   $('popn').textContent = fmtBig(g.totPop * g.scale); $('deadn').textContent = fmtBig(g.totalDead * g.scale); $('dpn').textContent = Math.floor(g.dp);
   document.querySelectorAll('#speedbox button').forEach(b => b.classList.toggle('on', +b.dataset.s === (APP.paused ? 0 : APP.speed)));
-  updateToolButtons();
+  updateToolButtons(); sndMood(APP.state === 'play' ? 1 - g.totPop / g.pop0 * 1.05 : 0, APP.state === 'play' && (APP.paused || APP.modal));
   const H = g.H, tech = g.cfg.tech, v = g.vir;
   let h = bar('警戒度', H.alert * 100, 'gold');
   if (tech.research > 0) h += bar('治療薬開発', v.cure, 'green', v.aware ? Math.round(v.cure) + '%' + (v.done ? ' 完成' : '') : '未発見');
@@ -148,12 +148,13 @@ function initInput() {
   cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.offsetX, e.offsetY); }, { passive: false });
   $('zin').onclick = () => zoomAt(1.2, R.W / 2, R.H / 2); $('zout').onclick = () => zoomAt(1 / 1.2, R.W / 2, R.H / 2);
   document.querySelectorAll('#speedbox button').forEach(b => b.onclick = () => setSpeed(+b.dataset.s));
-  $('menubtn').onclick = openMenu;
+  $('menubtn').onclick = openMenu; $('sndbtn').onclick = sndToggle; $('sndbtn').textContent = SND.on ? '🔊' : '🔇';
   $('virusbody').addEventListener('click', e => { const b = e.target.closest('button[data-tr]'); if (!b) return; const r = buyTrait(b.dataset.tr); if (!r.ok) toast(r.msg, true); updateHud(true); });
   window.addEventListener('keydown', e => {
     if (APP.state !== 'play' || APP.modal) return;
     const k = e.key;
     if (k === ' ') { e.preventDefault(); setSpeed(APP.paused ? APP.speed || 2 : 0); }
+    else if (k === 'm' || k === 'M') sndToggle();
     else if (k === '1') setSpeed(1); else if (k === '2') setSpeed(2); else if (k === '3') setSpeed(4); else if (k === '4') setSpeed(8);
     else if (k === 'Escape') { if (APP.tool) { APP.tool = null; R.tool = null; updateToolHint(); updateToolButtons(); } else openMenu(); }
     else { const sp = 40 / R.cam.zoom; if (k === 'ArrowLeft' || k === 'a') R.cam.x -= sp; if (k === 'ArrowRight' || k === 'd') R.cam.x += sp; if (k === 'ArrowUp' || k === 'w') R.cam.y -= sp; if (k === 'ArrowDown' || k === 's') R.cam.y += sp; }
@@ -165,11 +166,11 @@ function zoomAt(f, px, py) {
   const c = R.cam, nz = Math.max(0.3, Math.min(3, c.zoom * f)); const wx = (px - R.W / 2) / c.zoom + c.x, wy = (py - R.H / 2) / c.zoom + c.y;
   c.zoom = nz; c.x = wx - (px - R.W / 2) / nz; c.y = wy - (py - R.H / 2) / nz;
 }
-function setSpeed(s) { if (s === 0) APP.paused = true; else { APP.paused = false; APP.speed = s; } updateHud(); }
+function setSpeed(s) { sfx('click'); if (s === 0) APP.paused = true; else { APP.paused = false; APP.speed = s; } updateHud(); }
 
 /* ---- 画面 ---- */
 function showTitle() {
-  APP.state = 'title'; const m = APP.meta, has = m.unlocked > 0 || m.cleared.length > 0;
+  APP.state = 'title'; sndMusic('title'); const m = APP.meta, has = m.unlocked > 0 || m.cleared.length > 0;
   const btns = [];
   if (has) btns.push({ label: '▶ つづきから(第' + (Math.min(4, m.unlocked) + 1) + '世界)', cls: 'primary', fn: () => showIntro(Math.min(4, m.unlocked)) });
   btns.push({ label: has ? '最初から' : '▶ はじめる', cls: has ? '' : 'primary', fn: () => { if (has && !confirm('セーブデータを消して最初から始めますか?')) return; if (has) APP.meta = defaultMeta(); saveMeta(); showIntro(0); } });
@@ -207,7 +208,7 @@ function showIntro(wi) {
     [{ label: '世界を滅ぼす', cls: 'primary', fn: () => startPlay() }]);
 }
 function startPlay() {
-  closeModal(); APP.state = 'play'; APP.paused = false; APP.speed = 2; APP.endTimer = 0;
+  closeModal(); APP.state = 'play'; APP.paused = false; APP.speed = 2; APP.endTimer = 0; sndMusic(G.wi);
   addNews(['谷に暮らす人々の朝が始まった', '王国の朝。市場は活気に満ちている', '煙突の煙が空を覆う。今日も街は忙しい', '世界は平和に見える。今日のところは', '星間都市の朝。誰も終末など予想していない'][G.wi], '');
   APP.meta.plays++; updateHud(true);
 }
@@ -223,7 +224,7 @@ function openMenu() {
 function openMenuAgain() { closeModal(); APP.paused = false; openMenu(); }
 
 function onWin() {
-  APP.state = 'result'; APP.paused = true; const g = G, m = APP.meta, wi = g.wi;
+  APP.state = 'result'; APP.paused = true; sndMusic('title'); sfx('win'); const g = G, m = APP.meta, wi = g.wi;
   const ticks = g.tick; let ep = 3 + (ticks < PAR[wi] ? 1 : 0) + (ticks < PAR[wi] * 0.6 ? 1 : 0);
   const first = !m.cleared[wi]; m.cleared[wi] = true; if (!m.best[wi] || ticks < m.best[wi]) m.best[wi] = ticks;
   m.ep += ep; m.unlocked = Math.max(m.unlocked, Math.min(4, wi + 1)); saveMeta();
@@ -261,7 +262,7 @@ function showEnding() {
     [{ label: 'ワールド選択', fn: showWorldSelect }, { label: 'タイトルへ', cls: 'primary', fn: showTitle }]);
 }
 function onLose() {
-  APP.state = 'result'; APP.paused = true; const g = G;
+  APP.state = 'result'; APP.paused = true; sndMusic('title'); sfx('lose'); const g = G;
   showModal('人類は生き延びた…', `<h2>脱出成功</h2><p>人類は「${g.cfg.exoName}」を完遂し、あなたの手の届かない場所へ去っていった。</p>
     <p class="small">残存人口 約${fmtBig(g.totPop * g.scale)}人。脱出施設(⚡天罰)や、人口そのものを先に削ろう。警戒度が高いほど脱出は早まる点にも注意。</p>`,
     [{ label: 'もう一度挑む', cls: 'primary', fn: () => showIntro(g.wi) }, { label: 'ワールド選択', fn: showWorldSelect }]);

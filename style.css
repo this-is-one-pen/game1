@@ -23,7 +23,7 @@ button:disabled{color:#888;cursor:not-allowed}
 .speed{display:flex}
 .speed button{min-width:34px;padding:4px 5px}
 .speed button.on{border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:#9ec5ff}
-#menubtn{margin-left:auto}
+#sndbtn{margin-left:auto;font-size:15px}
 
 #mid{flex:1;display:flex;min-height:0}
 #tools{width:170px;flex:0 0 auto;background:var(--face);border-right:2px solid var(--dk);padding:4px;overflow-y:auto}

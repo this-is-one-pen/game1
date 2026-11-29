@@ -36,7 +36,7 @@ function useTool(id, tx, ty) {
     case 'ai': r = doAI(); break;
   }
   if (!r || !r.ok) return r || { ok: false, msg: '失敗' };
-  g.dp -= cost; g.cd[id] = g.tick + t.cd * g.cdMult; g.usedTools[id] = (g.usedTools[id] || 0) + 1;
+  sfx('tool', id); g.dp -= cost; g.cd[id] = g.tick + t.cd * g.cdMult; g.usedTools[id] = (g.usedTools[id] || 0) + 1;
   return { ok: true };
 }
 
@@ -113,14 +113,14 @@ function doMeteor(tx, ty, big) {
   f.onDone = () => {
     const def = g.cfg.tech.meteorDef * (g.aiHack > 0 ? 0 : 1) * (big ? 0.75 : 1);
     if (Math.random() < def) {
-      fxAdd({ type: 'intercept', x: tx, y: ty, dur: 0.8 }); addNews('軌道防衛レーザーが隕石を撃墜した', 'good'); raiseAlert(0.05); return;
+      sfx('ping'); fxAdd({ type: 'intercept', x: tx, y: ty, dur: 0.8 }); addNews('軌道防衛レーザーが隕石を撃墜した', 'good'); raiseAlert(0.05); return;
     }
     impact(tx, ty, big ? 5.8 * g.power ** 0.5 : 2.5 * g.power ** 0.5, big);
   };
   return { ok: true };
 }
 function impact(tx, ty, R, big) {
-  const g = G, N = g.N;
+  const g = G, N = g.N; sfx('boom', big);
   inRadius(tx, ty, R, (i, d) => {
     const s = 1 - d / R;
     if (g.terrain[i] === T.WATER) return;
@@ -206,12 +206,12 @@ function launchNuke(tx, ty) {
   const g = G;
   const f = fxAdd({ type: 'missile', x: tx, y: ty, dur: 1.2 });
   f.onDone = () => {
-    if (Math.random() < g.cfg.tech.missileDef * (g.aiHack > 0 ? 0 : 1)) { fxAdd({ type: 'intercept', x: tx, y: ty, dur: 0.8 }); addNews('ミサイル迎撃システムが核弾頭を撃墜', 'good'); return; }
+    if (Math.random() < g.cfg.tech.missileDef * (g.aiHack > 0 ? 0 : 1)) { sfx('ping'); fxAdd({ type: 'intercept', x: tx, y: ty, dur: 0.8 }); addNews('ミサイル迎撃システムが核弾頭を撃墜', 'good'); return; }
     blast(tx, ty, 3.6 * g.power ** 0.5);
   };
 }
 function blast(tx, ty, R) {
-  const g = G;
+  const g = G; sfx('nuke');
   inRadius(tx, ty, R * 1.4, (i, d) => {
     const s = Math.max(0, 1 - d / R);
     if (g.terrain[i] === T.WATER) return;

@@ -37,4 +37,5 @@
 - `js/sim.js` 地形生成 / 人口・感染・火災・洪水などのシミュレーション / 人類AI
 - `js/disasters.js` 各災害ツールの実装
 - `js/render.js` アイソメトリック描画・エフェクト・ミニマップ
+- `js/audio.js` Web Audio によるレトロBGM(世界ごと・滅亡度で変化)とSE
 - `js/ui.js` UI・画面遷移 / `js/main.js` メインループ

@@ -261,7 +261,7 @@ function inRadius(cx, cy, R, fn) {
     const d = Math.hypot(x - cx, y - cy); if (d <= R) fn(y * N + x, d);
   }
 }
-function addNews(text, kind) { G.news.push({ t: G.tick, text, kind: kind || '' }); G.newsDirty = true; }
+function addNews(text, kind) { if (kind === 'bad') sfx('news'); G.news.push({ t: G.tick, text, kind: kind || '' }); G.newsDirty = true; }
 function raiseAlert(a) { G.H.alert = Math.min(1, G.H.alert + a); }
 
 /* ---- 1ティック(=1日)進める ---- */
