@@ -1,7 +1,11 @@
 'use strict';
 /* ====== レトロ BGM / SE (Web Audio で合成。音声ファイル不使用) ====== */
 const SND = { ctx: null, master: null, bgm: null, se: null, on: true, noise: null, step: 0, nextT: 0, timer: null, prof: null, tension: 0, duck: 1, lastNews: 0 };
-try { const v = localStorage.getItem('doomcity_snd'); if (v === '0') SND.on = false; } catch (e) { }
+SND.vol = 1;
+try { const v = localStorage.getItem('doomcity_snd'); if (v === '0') SND.on = false; const vv = parseFloat(localStorage.getItem('doomcity_vol')); if (vv >= 0 && vv <= 1) SND.vol = vv; } catch (e) { }
+const MASTER_MAX = 4.5;
+function sndMasterVal() { return SND.on ? SND.vol * MASTER_MAX : 0; }
+function sndSetVol(v) { SND.vol = v; try { localStorage.setItem('doomcity_vol', String(v)); } catch (e) { } if (SND.master) SND.master.gain.setTargetAtTime(sndMasterVal(), SND.ctx.currentTime, 0.03); }
 
 // mood profiles: root=MIDI, prog=和音ルート(半音), lead=リード波形
 const MUS = {
@@ -20,8 +24,8 @@ function sndInit() {
   try {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const c = SND.ctx = new AC();
-    const comp = c.createDynamicsCompressor(); comp.connect(c.destination);
-    SND.master = c.createGain(); SND.master.gain.value = SND.on ? 1.0 : 0; SND.master.connect(comp);
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.15; comp.connect(c.destination);
+    SND.master = c.createGain(); SND.master.gain.value = sndMasterVal(); SND.master.connect(comp);
     SND.bgm = c.createGain(); SND.bgm.gain.value = 0.85; SND.bgm.connect(SND.master);
     SND.se = c.createGain(); SND.se.gain.value = 1.8; SND.se.connect(SND.master);
     const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; SND.noise = b;
@@ -31,7 +35,7 @@ function sndInit() {
 }
 function sndToggle() {
   SND.on = !SND.on; try { localStorage.setItem('doomcity_snd', SND.on ? '1' : '0'); } catch (e) { }
-  sndInit(); if (SND.master) SND.master.gain.setTargetAtTime(SND.on ? 1.0 : 0, SND.ctx.currentTime, 0.05);
+  sndInit(); if (SND.master) SND.master.gain.setTargetAtTime(sndMasterVal(), SND.ctx.currentTime, 0.05);
   const b = document.getElementById('sndbtn'); if (b) b.textContent = SND.on ? '🔊' : '🔇';
 }
 function sndMusic(key) { SND.pending = key; if (!SND.ctx) return; const p = MUS[key]; if (p === SND.prof) return; SND.prof = p; SND.step = 0; SND.nextT = SND.ctx.currentTime + 0.1; }

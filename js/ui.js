@@ -148,7 +148,7 @@ function initInput() {
   cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.offsetX, e.offsetY); }, { passive: false });
   $('zin').onclick = () => zoomAt(1.2, R.W / 2, R.H / 2); $('zout').onclick = () => zoomAt(1 / 1.2, R.W / 2, R.H / 2);
   document.querySelectorAll('#speedbox button').forEach(b => b.onclick = () => setSpeed(+b.dataset.s));
-  $('menubtn').onclick = openMenu; $('sndbtn').onclick = sndToggle; $('sndbtn').textContent = SND.on ? '🔊' : '🔇';
+  $('menubtn').onclick = openMenu; $('sndbtn').onclick = sndToggle; $('volsl').value = SND.vol; $('volsl').oninput = e => { sndInit(); sndSetVol(+e.target.value); if (!SND.on) sndToggle(); sfx('click'); }; $('sndbtn').textContent = SND.on ? '🔊' : '🔇';
   $('virusbody').addEventListener('click', e => { const b = e.target.closest('button[data-tr]'); if (!b) return; const r = buyTrait(b.dataset.tr); if (!r.ok) toast(r.msg, true); updateHud(true); });
   window.addEventListener('keydown', e => {
     if (APP.state !== 'play' || APP.modal) return;
